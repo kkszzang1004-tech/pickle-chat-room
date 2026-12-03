@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>우리 채팅방</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --panel: #ffffff;
+    --text: #16181d;
+    --muted: #7b8494;
+    --line: #e3e6ec;
+    --accent: #3b6cf6;
+    --accent-soft: #e8efff;
+    --mine: #3b6cf6;
+    --mine-text: #ffffff;
+    --other: #ffffff;
+    --ai: #f0e9ff;
+    --badge: #7c4dff;
+    --shadow: 0 10px 30px rgba(16, 24, 40, .10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1218;
+      --panel: #171b23;
+      --text: #e9edf5;
+      --muted: #9aa4b5;
+      --line: #262c38;
+      --accent: #6c94ff;
+      --accent-soft: #1d2436;
+      --mine: #3b6cf6;
+      --mine-text: #ffffff;
+      --other: #1f2530;
+      --ai: #2a2140;
+      --badge: #a98bff;
+      --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: 720px;
+    margin: 0 auto;
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+  @media (min-width: 760px) {
+    body { padding: 24px 0; }
+    .app { height: calc(100dvh - 48px); border-radius: 18px; overflow: hidden; border: 1px solid var(--line); }
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    padding-top: calc(12px + env(safe-area-inset-top));
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    flex: 0 0 auto;
+  }
+  .logo {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: var(--accent-soft);
+    display: grid; place-items: center;
+    font-size: 17px;
+  }
+  .titles { min-width: 0; flex: 1 1 auto; }
+  h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.2px; }
+  .status { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #2bb673; }
+  .dot.off { background: #d94b4b; }
+  .who {
+    display: flex; align-items: center; gap: 6px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 10px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    max-width: 45vw;
+  }
+  .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who:hover { background: var(--accent-soft); }
+  main {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scroll-behavior: smooth;
+  }
+  .msg { display: flex; flex-direction: column; max-width: 82%; gap: 3px; }
+  .msg.mine { align-self: flex-end; align-items: flex-end; }
+  .msg.other { align-self: flex-start; align-items: flex-start; }
+  .name { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px; padding: 0 2px; }
+  .badge {
+    font-size: 10px; font-weight: 700; letter-spacing: .4px;
+    color: #fff; background: var(--badge);
+    border-radius: 5px; padding: 1px 5px;
+  }
+  .bubble {
+    padding: 9px 13px;
+    border-radius: 16px;
+    background: var(--other);
+    border: 1px solid var(--line);
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  .msg.mine .bubble {
+    background: var(--mine);
+    color: var(--mine-text);
+    border-color: transparent;
+    border-bottom-right-radius: 5px;
+  }
+  .msg.other .bubble { border-bottom-left-radius: 5px; }
+  .msg.ai .bubble { background: var(--ai); border-color: transparent; }
+  .time { font-size: 11px; color: var(--muted); padding: 0 2px; }
+  .empty { margin: auto; text-align: center; color: var(--muted); font-size: 14px; }
+  form {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    padding: 10px 12px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+    flex: 0 0 auto;
+  }
+  textarea {
+    flex: 1 1 auto;
+    resize: none;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 20px;
+    padding: 11px 14px;
+    font: inherit;
+    max-height: 120px;
+    min-height: 44px;
+    outline: none;
+  }
+  textarea:focus { border-color: var(--accent); }
+  button.send {
+    border: 0;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 22px;
+    min-width: 62px;
+    height: 44px;
+    padding: 0 16px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.send:disabled { opacity: .45; cursor: default; }
+  .dialog-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(9, 12, 18, .55);
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 20px;
+    z-index: 20;
+  }
+  .dialog-backdrop.open { display: flex; }
+  .dialog {
+    width: 100%; max-width: 360px;
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .dialog h2 { margin: 0 0 6px; font-size: 17px; }
+  .dialog p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+  .dialog input {
+    width: 100%;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 12px 13px;
+    font: inherit;
+    outline: none;
+  }
+  .dialog input:focus { border-color: var(--accent); }
+  .dialog .actions { display: flex; gap: 8px; margin-top: 14px; justify-content: flex-end; }
+  .dialog .actions button {
+    border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; border: 1px solid var(--line);
+    background: transparent; color: var(--text);
+  }
+  .dialog .actions button.primary { background: var(--accent); color: #fff; border-color: transparent; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo" aria-hidden="true">💬</div>
+    <div class="titles">
+      <h1>우리 채팅방</h1>
+      <div class="status"><span class="dot" id="dot"></span><span id="statusText">연결됨</span></div>
+    </div>
+    <button class="who" id="whoBtn" type="button" title="닉네임 바꾸기">
+      <span id="whoName">…</span>
+      <span aria-hidden="true">✏️</span>
+    </button>
+  </header>
+
+  <main id="messages" aria-live="polite">
+    <div class="empty" id="empty">첫 메시지를 남겨 보세요.</div>
+  </main>
+
+  <form id="composer">
+    <textarea id="input" rows="1" placeholder="메시지를 입력하세요" autocomplete="off" enterkeyhint="send"></textarea>
+    <button class="send" id="sendBtn" type="submit">보내기</button>
+  </form>
+</div>
+
+<div class="dialog-backdrop" id="nameDialog" role="dialog" aria-modal="true" aria-labelledby="nameTitle">
+  <div class="dialog">
+    <h2 id="nameTitle">닉네임을 정해 주세요</h2>
+    <p>채팅방에서 다른 사람에게 보일 이름이에요.</p>
+    <input id="nameInput" type="text" maxlength="20" placeholder="예: 관수" autocomplete="nickname">
+    <div class="actions">
+      <button type="button" id="nameCancel">취소</button>
+      <button type="button" class="primary" id="nameSave">확인</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var NAME_KEY = "pickleChat.nickname";
+  var POLL_MS = 3000;
+
+  var messagesEl = document.getElementById("messages");
+  var emptyEl = document.getElementById("empty");
+  var formEl = document.getElementById("composer");
+  var inputEl = document.getElementById("input");
+  var sendBtn = document.getElementById("sendBtn");
+  var whoBtn = document.getElementById("whoBtn");
+  var whoName = document.getElementById("whoName");
+  var dotEl = document.getElementById("dot");
+  var statusText = document.getElementById("statusText");
+  var dialogEl = document.getElementById("nameDialog");
+  var nameInput = document.getElementById("nameInput");
+
+  var nickname = "";
+  var lastId = 0;
+  var seen = Object.create(null);
+  var polling = false;
+  var dialogAction = "save";
+  var dialogPrevious = "";
+  var timer = null;
+
+  function getNickname() {
+    try { return (localStorage.getItem(NAME_KEY) || "").trim(); } catch (e) { return nickname; }
+  }
+  function setNickname(value) {
+    nickname = value;
+    try { localStorage.setItem(NAME_KEY, value); } catch (e) {}
+    whoName.textContent = value;
+    whoBtn.title = value + " · 닉네임 바꾸기";
+  }
+
+  function openDialog(mode) {
+    dialogAction = mode;
+    dialogPrevious = nickname;
+    nameInput.value = nickname;
+    document.getElementById("nameTitle").textContent = mode === "first" ? "닉네임을 정해 주세요" : "닉네임 바꾸기";
+    document.getElementById("nameCancel").style.display = mode === "first" ? "none" : "";
+    dialogEl.classList.add("open");
+    setTimeout(function () { nameInput.focus(); }, 30);
+  }
+  function closeDialog() {
+    dialogEl.classList.remove("open");
+  }
+  function saveDialog() {
+    var value = nameInput.value.trim().slice(0, 20);
+    if (!value) {
+      nameInput.focus();
+      return;
+    }
+    setNickname(value);
+    closeDialog();
+  }
+
+  document.getElementById("nameSave").addEventListener("click", saveDialog);
+  document.getElementById("nameCancel").addEventListener("click", function () {
+    if (dialogAction === "first") {
+      if (dialogPrevious) { setNickname(dialogPrevious); closeDialog(); }
+      return;
+    }
+    closeDialog();
+  });
+  whoBtn.addEventListener("click", function () { openDialog("edit"); });
+  nameInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); saveDialog(); }
+  });
+
+  function setOnline(ok) {
+    dotEl.className = "dot" + (ok ? "" : " off");
+    statusText.textContent = ok ? "연결됨" : "연결 끊김 · 다시 시도 중";
+  }
+
+  function formatTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    var h = d.getHours();
+    var m = d.getMinutes();
+    var ampm = h < 12 ? "오전" : "오후";
+    var hh = h % 12 === 0 ? 12 : h % 12;
+    return ampm + " " + hh + ":" + (m < 10 ? "0" + m : m);
+  }
+
+  function isNearBottom() {
+    return messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 80;
+  }
+
+  function scrollToBottom() {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function renderMessage(msg) {
+    if (seen[msg.id]) return;
+    seen[msg.id] = true;
+
+    var mine = !msg.is_ai && msg.sender_name === nickname;
+    var wrap = document.createElement("div");
+    wrap.className = "msg " + (mine ? "mine" : "other") + (msg.is_ai ? " ai" : "");
+
+    if (!mine) {
+      var nameEl = document.createElement("div");
+      nameEl.className = "name";
+      var nameText = document.createElement("span");
+      nameText.textContent = msg.sender_name;
+      nameEl.appendChild(nameText);
+      if (msg.is_ai) {
+        var badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = "AI";
+        nameEl.appendChild(badge);
+      }
+      wrap.appendChild(nameEl);
+    }
+
+    var bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = msg.body;
+    wrap.appendChild(bubble);
+
+    var time = document.createElement("div");
+    time.className = "time";
+    time.textContent = formatTime(msg.created_at);
+    wrap.appendChild(time);
+
+    messagesEl.appendChild(wrap);
+    if (msg.id > lastId) lastId = msg.id;
+  }
+
+  function updateEmpty() {
+    emptyEl.style.display = messagesEl.querySelector(".msg") ? "none" : "block";
+  }
+
+  function addMessages(list) {
+    if (!list || !list.length) return false;
+    var stick = isNearBottom();
+    list.sort(function (a, b) { return a.id - b.id; });
+    list.forEach(renderMessage);
+    updateEmpty();
+    if (stick) scrollToBottom();
+    return true;
+  }
+
+  function fetchMessages() {
+    if (polling) return Promise.resolve();
+    polling = true;
+    var url = "/api/messages?after=" + encodeURIComponent(lastId);
+    return fetch(url, { headers: { "Accept": "application/json" }, cache: "no-store" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        setOnline(true);
+        addMessages(data.messages || []);
+      })
+      .catch(function () { setOnline(false); })
+      .then(function () { polling = false; });
+  }
+
+  function schedule() {
+    if (timer) clearInterval(timer);
+    if (document.hidden) return;
+    timer = setInterval(fetchMessages, POLL_MS);
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      if (timer) clearInterval(timer);
+      timer = null;
+    } else {
+      fetchMessages();
+      schedule();
+    }
+  });
+
+  formEl.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var body = inputEl.value.trim();
+    if (!body) return;
+    if (!nickname) { openDialog("first"); return; }
+    sendBtn.disabled = true;
+    fetch("/api/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ sender_name: nickname, body: body, is_ai: false })
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        setOnline(true);
+        inputEl.value = "";
+        autoGrow();
+        if (data.message) {
+          addMessages([data.message]);
+          scrollToBottom();
+        }
+      })
+      .catch(function () { setOnline(false); })
+      .then(function () { sendBtn.disabled = false; inputEl.focus(); });
+  });
+
+  function autoGrow() {
+    inputEl.style.height = "auto";
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + "px";
+  }
+  inputEl.addEventListener("input", autoGrow);
+  inputEl.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      formEl.requestSubmit ? formEl.requestSubmit() : formEl.dispatchEvent(new Event("submit", { cancelable: true }));
+    }
+  });
+
+  var saved = getNickname();
+  if (saved) {
+    setNickname(saved);
+  } else {
+    whoName.textContent = "닉네임";
+    openDialog("first");
+  }
+
+  fetchMessages();
+  schedule();
+})();
+</script>
+</body>
+</html>
