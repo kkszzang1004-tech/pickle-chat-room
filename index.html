@@ -939,11 +939,14 @@
   var quickSig = "";
   function renderAdminQuick() {
     if (!adminQuick) return;
-    var names = [];
+    var online = [];
     lastUsers.forEach(function (u) {
       var n = u && u.name;
-      if (n && n !== "익명" && names.indexOf(n) === -1) names.push(n);
+      if (n && n !== "익명" && online.indexOf(n) === -1) online.push(n);
     });
+    // presence arrives in last_seen order and flips every poll; sort so chips stay put
+    online.sort();
+    var names = online.slice();
     QUICK_NAMES.forEach(function (n) { if (names.indexOf(n) === -1) names.push(n); });
     var sig = names.join("|") + "::" + adminName.value.trim();
     if (sig === quickSig) return;
