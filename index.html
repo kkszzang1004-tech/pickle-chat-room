@@ -19,6 +19,7 @@
     --other: #ffffff;
     --ai: #f0e9ff;
     --badge: #7c4dff;
+    --danger: #d94b4b;
     --shadow: 0 10px 30px rgba(16, 24, 40, .10);
   }
   @media (prefers-color-scheme: dark) {
@@ -35,6 +36,7 @@
       --other: #1f2530;
       --ai: #2a2140;
       --badge: #a98bff;
+      --danger: #ff7b7b;
       --shadow: 0 10px 30px rgba(0, 0, 0, .45);
     }
   }
@@ -65,7 +67,7 @@
   header {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     padding: 12px 16px;
     padding-top: calc(12px + env(safe-area-inset-top));
     border-bottom: 1px solid var(--line);
@@ -83,7 +85,7 @@
   .status { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: #2bb673; }
   .dot.off { background: #d94b4b; }
-  .who {
+  .who, .icon-btn {
     display: flex; align-items: center; gap: 6px;
     border: 1px solid var(--line);
     background: transparent;
@@ -95,8 +97,9 @@
     cursor: pointer;
     max-width: 45vw;
   }
+  .icon-btn { padding: 6px 9px; max-width: none; font-size: 15px; line-height: 1; }
   .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .who:hover { background: var(--accent-soft); }
+  .who:hover, .icon-btn:hover { background: var(--accent-soft); }
   .presence {
     display: flex;
     align-items: center;
@@ -118,19 +121,23 @@
   .pill {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     background: var(--accent-soft);
     color: var(--text);
     border-radius: 999px;
-    padding: 2px 9px;
+    padding: 2px 9px 2px 3px;
     font-size: 12px;
     line-height: 1.6;
-    max-width: 140px;
+    max-width: 160px;
   }
-  .pill .pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #2bb673; flex: 0 0 auto; }
+  .pill .pill-av {
+    width: 18px; height: 18px; border-radius: 50%; flex: 0 0 auto;
+    overflow: hidden; background: var(--accent); display: grid; place-items: center;
+    font-size: 10px; font-weight: 700; color: #fff;
+  }
+  .pill .pill-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .pill .pill-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pill.me { background: var(--accent); color: #fff; }
-  .pill.me .pill-dot { background: #fff; }
   main {
     flex: 1 1 auto;
     overflow-y: auto;
@@ -140,9 +147,21 @@
     gap: 10px;
     scroll-behavior: smooth;
   }
-  .msg { display: flex; flex-direction: column; max-width: 82%; gap: 3px; }
-  .msg.mine { align-self: flex-end; align-items: flex-end; }
-  .msg.other { align-self: flex-start; align-items: flex-start; }
+  .msg { display: flex; align-items: flex-end; gap: 8px; max-width: 88%; }
+  .msg.mine { align-self: flex-end; flex-direction: row-reverse; }
+  .msg.other { align-self: flex-start; }
+  .msg .col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .msg.mine .col { align-items: flex-end; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    flex: 0 0 auto; overflow: hidden;
+    background: var(--accent-soft);
+    display: grid; place-items: center;
+    font-size: 14px; font-weight: 700; color: #fff;
+    user-select: none;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .avatar.big { width: 56px; height: 56px; font-size: 22px; }
   .name { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px; padding: 0 2px; }
   .badge {
     font-size: 10px; font-weight: 700; letter-spacing: .4px;
@@ -225,7 +244,7 @@
   }
   .dialog h2 { margin: 0 0 6px; font-size: 17px; }
   .dialog p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
-  .dialog input {
+  .dialog input, .sheet input[type="text"], .sheet input[type="password"] {
     width: 100%;
     border: 1px solid var(--line);
     background: var(--bg);
@@ -235,13 +254,72 @@
     font: inherit;
     outline: none;
   }
-  .dialog input:focus { border-color: var(--accent); }
+  .dialog input:focus, .sheet input:focus { border-color: var(--accent); }
   .dialog .actions { display: flex; gap: 8px; margin-top: 14px; justify-content: flex-end; }
-  .dialog .actions button {
+  .dialog .actions button, .sheet button {
     border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; border: 1px solid var(--line);
     background: transparent; color: var(--text);
   }
-  .dialog .actions button.primary { background: var(--accent); color: #fff; border-color: transparent; }
+  .dialog .actions button.primary, .sheet button.primary { background: var(--accent); color: #fff; border-color: transparent; }
+  .sheet button.danger { color: var(--danger); border-color: var(--danger); }
+  .sheet button:disabled { opacity: .45; cursor: default; }
+
+  .sheet-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(9, 12, 18, .55);
+    display: none;
+    align-items: flex-end; justify-content: center;
+    z-index: 30;
+  }
+  .sheet-backdrop.open { display: flex; }
+  .sheet {
+    width: 100%; max-width: 480px;
+    max-height: 88dvh;
+    overflow-y: auto;
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 18px 18px 0 0;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+    box-shadow: var(--shadow);
+  }
+  @media (min-width: 760px) {
+    .sheet-backdrop { align-items: center; }
+    .sheet { border-radius: 18px; }
+  }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .sheet h2 { margin: 0; font-size: 17px; }
+  .sheet .hint { margin: 10px 0 0; color: var(--muted); font-size: 12.5px; }
+  .sheet .hint.error { color: var(--danger); }
+  .sheet .field { margin-bottom: 12px; }
+  .sheet .label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .sheet input[type="file"] { width: 100%; font-size: 13px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 14px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 12.5px; cursor: pointer;
+  }
+  .chip.on { background: var(--accent); border-color: transparent; color: #fff; }
+  .preview-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .preview-meta { font-size: 12.5px; color: var(--muted); min-width: 0; }
+  .sheet-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .avatar-list { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .avatar-list:empty { display: none; }
+  .avatar-row { display: flex; align-items: center; gap: 10px; }
+  .avatar-row .avatar { width: 28px; height: 28px; font-size: 12px; }
+  .avatar-row .row-name { flex: 1 1 auto; min-width: 0; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .avatar-row button {
+    padding: 5px 10px; font-size: 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(12px);
+    background: rgba(20, 24, 32, .92); color: #fff;
+    padding: 9px 16px; border-radius: 999px; font-size: 13px;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+    z-index: 40; max-width: 88vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
@@ -252,6 +330,7 @@
       <h1>우리 채팅방</h1>
       <div class="status"><span class="dot" id="dot"></span><span id="statusText">연결됨</span></div>
     </div>
+    <button class="icon-btn" id="adminBtn" type="button" title="프로필 관리" aria-label="프로필 관리">⚙️</button>
     <button class="who" id="whoBtn" type="button" title="닉네임 바꾸기">
       <span id="whoName">…</span>
       <span aria-hidden="true">✏️</span>
@@ -285,13 +364,64 @@
   </div>
 </div>
 
+<div class="sheet-backdrop" id="adminDialog" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="adminTitle">⚙️ 프로필 관리</h2>
+      <button type="button" class="icon-btn" id="adminClose" aria-label="닫기">✕</button>
+    </div>
+
+    <div id="adminLock">
+      <p class="hint" style="margin-top:0">관리자 PIN을 입력해 주세요. 이 기기에서는 한 번만 입력하면 돼요.</p>
+      <input id="adminPinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="PIN">
+      <div class="sheet-actions" style="margin-top:12px">
+        <button type="button" class="primary" id="adminPinSave">확인</button>
+      </div>
+      <p class="hint error" id="adminPinError" hidden>PIN이 맞지 않아요.</p>
+    </div>
+
+    <div id="adminPanel" hidden>
+      <div class="field">
+        <label class="label" for="adminName">닉네임</label>
+        <input id="adminName" type="text" maxlength="20" placeholder="예: 대장님" autocomplete="off">
+      </div>
+      <div class="chips" id="adminQuick"></div>
+
+      <div class="field">
+        <label class="label" for="adminFile">프로필 사진</label>
+        <input id="adminFile" type="file" accept="image/*">
+      </div>
+
+      <div class="preview-row">
+        <div class="avatar big" id="adminPreview"></div>
+        <div class="preview-meta" id="adminPreviewMeta">사진을 고르면 128×128로 줄여서 저장해요.</div>
+      </div>
+
+      <div class="sheet-actions">
+        <button type="button" class="danger" id="adminRemove">사진 지우기</button>
+        <button type="button" class="primary" id="adminSave" disabled>저장</button>
+      </div>
+      <p class="hint" id="adminStatus"></p>
+
+      <div class="avatar-list" id="adminList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
 (function () {
   "use strict";
 
   var NAME_KEY = "pickleChat.nickname";
   var CLIENT_KEY = "pickleChat.clientId";
+  var PIN_KEY = "pickleChat.adminPin";
+  var BACKUP_KEY = "pickleChat.adminAvatars";
   var POLL_MS = 2000;
+  var AVATAR_SIZE = 128;
+  var AVATAR_MAX_CHARS = 20000;
+  var QUICK_NAMES = ["대장님", "카리나", "장원영", "유나", "설윤"];
 
   var messagesEl = document.getElementById("messages");
   var emptyEl = document.getElementById("empty");
@@ -307,6 +437,23 @@
   var presenceBar = document.getElementById("presenceBar");
   var presenceCount = document.getElementById("presenceCount");
   var presencePills = document.getElementById("presencePills");
+  var adminBtn = document.getElementById("adminBtn");
+  var adminDialog = document.getElementById("adminDialog");
+  var adminLock = document.getElementById("adminLock");
+  var adminPanel = document.getElementById("adminPanel");
+  var adminPinInput = document.getElementById("adminPinInput");
+  var adminPinSave = document.getElementById("adminPinSave");
+  var adminPinError = document.getElementById("adminPinError");
+  var adminName = document.getElementById("adminName");
+  var adminQuick = document.getElementById("adminQuick");
+  var adminFile = document.getElementById("adminFile");
+  var adminPreview = document.getElementById("adminPreview");
+  var adminPreviewMeta = document.getElementById("adminPreviewMeta");
+  var adminSaveBtn = document.getElementById("adminSave");
+  var adminRemoveBtn = document.getElementById("adminRemove");
+  var adminStatus = document.getElementById("adminStatus");
+  var adminList = document.getElementById("adminList");
+  var toastEl = document.getElementById("toast");
   var clientId = getClientId();
 
   var nickname = "";
@@ -316,6 +463,13 @@
   var dialogAction = "save";
   var dialogPrevious = "";
   var timer = null;
+  var avatars = Object.create(null);
+  var avatarsVersion = -1;
+  var lastUsers = [];
+  var adminPin = readPin();
+  var pendingAvatar = "";
+  var restoreRunning = false;
+  var toastTimer = null;
 
   function makeClientId() {
     try {
@@ -342,6 +496,153 @@
     whoName.textContent = value;
     whoBtn.title = value + " · 닉네임 바꾸기";
   }
+
+  /* ---------- admin PIN and avatar backup ---------- */
+
+  function readPin() {
+    try { return (localStorage.getItem(PIN_KEY) || "").trim(); } catch (e) { return ""; }
+  }
+  function savePin(pin) {
+    adminPin = pin || "";
+    try {
+      if (adminPin) localStorage.setItem(PIN_KEY, adminPin);
+      else localStorage.removeItem(PIN_KEY);
+    } catch (e) {}
+  }
+  function readBackup() {
+    try {
+      var raw = localStorage.getItem(BACKUP_KEY);
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) { return {}; }
+  }
+  function writeBackup(map) {
+    try { localStorage.setItem(BACKUP_KEY, JSON.stringify(map)); } catch (e) {}
+  }
+  function rememberAvatar(name, data) {
+    var backup = readBackup();
+    backup[name] = data;
+    writeBackup(backup);
+  }
+  function forgetAvatar(name) {
+    var backup = readBackup();
+    delete backup[name];
+    writeBackup(backup);
+  }
+
+  function toast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2600);
+  }
+
+  /* ---------- avatar painting ---------- */
+
+  function hue(name) {
+    var h = 0;
+    for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
+    return h;
+  }
+
+  function paintAvatar(el, name) {
+    if (!el) return;
+    var label = (name || "?").trim() || "?";
+    el.textContent = "";
+    var data = avatars[name];
+    if (data) {
+      var img = document.createElement("img");
+      img.alt = label;
+      img.src = data;
+      el.appendChild(img);
+      el.style.background = "transparent";
+      return;
+    }
+    var span = document.createElement("span");
+    span.textContent = label.slice(0, 1);
+    el.appendChild(span);
+    el.style.background = "hsl(" + hue(label) + ", 58%, 46%)";
+  }
+
+  function applyAvatars() {
+    var nodes = messagesEl.querySelectorAll(".msg");
+    for (var i = 0; i < nodes.length; i++) {
+      paintAvatar(nodes[i].querySelector(".avatar"), nodes[i].getAttribute("data-name") || "");
+    }
+    renderPresence(lastUsers);
+    renderAdminList();
+  }
+
+  function mergeServerIntoBackup() {
+    var backup = readBackup();
+    var changed = false;
+    Object.keys(avatars).forEach(function (name) {
+      if (!backup[name]) { backup[name] = avatars[name]; changed = true; }
+    });
+    if (changed) writeBackup(backup);
+  }
+
+  function restoreFromBackup() {
+    if (!adminPin || restoreRunning) return;
+    var backup = readBackup();
+    var names = Object.keys(backup);
+    if (!names.length) return;
+    var missing = names.filter(function (name) { return !avatars[name]; });
+    if (!missing.length) return;
+    restoreRunning = true;
+    var chain = Promise.resolve();
+    var restored = [];
+    missing.forEach(function (name) {
+      chain = chain.then(function () {
+        return fetch("/api/avatars", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "X-Admin-Pin": adminPin
+          },
+          body: JSON.stringify({ sender_name: name, avatar_data: backup[name], pin: adminPin })
+        }).then(function (res) {
+          if (res.status === 403) { savePin(""); return; }
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json().then(function (data) {
+            avatars[name] = backup[name];
+            if (data && data.avatars_version) avatarsVersion = data.avatars_version;
+            restored.push(name);
+          });
+        });
+      });
+    });
+    chain.then(function () {
+      restoreRunning = false;
+      if (restored.length) {
+        applyAvatars();
+        toast("프로필 사진 " + restored.length + "개를 다시 불러왔어요");
+      }
+      if (!adminPin) constructLockState();
+    }).catch(function () { restoreRunning = false; });
+  }
+
+  function fetchAvatars() {
+    return fetch("/api/avatars", { headers: { "Accept": "application/json" }, cache: "no-store" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        var next = data.avatars && typeof data.avatars === "object" ? data.avatars : {};
+        avatars = next;
+        if (typeof data.avatars_version === "number") avatarsVersion = data.avatars_version;
+        mergeServerIntoBackup();
+        applyAvatars();
+        restoreFromBackup();
+        return changed;
+      })
+      .catch(function () {});
+  }
+
+  /* ---------- nickname dialog ---------- */
 
   function openDialog(mode) {
     dialogAction = mode;
@@ -380,6 +681,8 @@
     if (e.key === "Enter") { e.preventDefault(); saveDialog(); }
   });
 
+  /* ---------- messages and presence ---------- */
+
   function setOnline(ok) {
     dotEl.className = "dot" + (ok ? "" : " off");
     statusText.textContent = ok ? "연결됨" : "연결 끊김 · 다시 시도 중";
@@ -410,6 +713,15 @@
     var mine = !msg.is_ai && msg.sender_name === nickname;
     var wrap = document.createElement("div");
     wrap.className = "msg " + (mine ? "mine" : "other") + (msg.is_ai ? " ai" : "");
+    wrap.setAttribute("data-name", msg.sender_name);
+
+    var avatarEl = document.createElement("div");
+    avatarEl.className = "avatar";
+    avatarEl.setAttribute("aria-hidden", "true");
+    wrap.appendChild(avatarEl);
+
+    var col = document.createElement("div");
+    col.className = "col";
 
     if (!mine) {
       var nameEl = document.createElement("div");
@@ -423,19 +735,21 @@
         badge.textContent = "AI";
         nameEl.appendChild(badge);
       }
-      wrap.appendChild(nameEl);
+      col.appendChild(nameEl);
     }
 
     var bubble = document.createElement("div");
     bubble.className = "bubble";
     bubble.textContent = msg.body;
-    wrap.appendChild(bubble);
+    col.appendChild(bubble);
 
     var time = document.createElement("div");
     time.className = "time";
     time.textContent = formatTime(msg.created_at);
-    wrap.appendChild(time);
+    col.appendChild(time);
 
+    wrap.appendChild(col);
+    paintAvatar(avatarEl, msg.sender_name);
     messagesEl.appendChild(wrap);
     if (msg.id > lastId) lastId = msg.id;
   }
@@ -456,22 +770,25 @@
 
   function renderPresence(users) {
     if (!Array.isArray(users)) return;
+    lastUsers = users;
     presenceBar.hidden = users.length === 0;
     presenceCount.textContent = "접속 중 " + users.length + "명";
     presencePills.textContent = "";
     users.forEach(function (user) {
       var pill = document.createElement("span");
       pill.className = "pill" + (user && user.client_id === clientId ? " me" : "");
-      var dot = document.createElement("span");
-      dot.className = "pill-dot";
-      dot.setAttribute("aria-hidden", "true");
-      pill.appendChild(dot);
+      var av = document.createElement("span");
+      av.className = "pill-av";
+      av.setAttribute("aria-hidden", "true");
+      paintAvatar(av, (user && user.name) || "익명");
+      pill.appendChild(av);
       var label = document.createElement("span");
       label.className = "pill-name";
       label.textContent = (user && user.name) || "익명";
       pill.appendChild(label);
       presencePills.appendChild(pill);
     });
+    renderAdminQuick();
   }
 
   function fetchMessages() {
@@ -489,6 +806,8 @@
         setOnline(true);
         addMessages(data.messages || []);
         renderPresence(data.online_users || []);
+        var version = typeof data.avatars_version === "number" ? data.avatars_version : data.avatars_updated_at;
+        if (version !== avatarsVersion) fetchAvatars();
       })
       .catch(function () { setOnline(false); })
       .then(function () { polling = false; });
@@ -550,6 +869,278 @@
     }
   });
 
+  /* ---------- admin panel ---------- */
+
+  function constructLockState() {
+    var locked = !adminPin;
+    adminLock.hidden = !locked;
+    adminPanel.hidden = locked;
+    if (locked) {
+      adminPinError.hidden = true;
+      adminPinInput.value = "";
+      setTimeout(function () { adminPinInput.focus(); }, 50);
+    } else {
+      adminStatus.textContent = "";
+      updateAdminPreview();
+      renderAdminList();
+    }
+  }
+
+  function openAdmin() {
+    adminDialog.classList.add("open");
+    if (adminPin) {
+      fetch("/api/admin/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Admin-Pin": adminPin },
+        body: JSON.stringify({ pin: adminPin })
+      }).then(function (res) {
+        if (!res.ok) { savePin(""); constructLockState(); }
+      }).catch(function () {});
+    }
+    constructLockState();
+    renderAdminQuick();
+  }
+  function closeAdmin() {
+    adminDialog.classList.remove("open");
+    adminFile.value = "";
+    pendingAvatar = "";
+    adminSaveBtn.disabled = true;
+  }
+
+  adminBtn.addEventListener("click", openAdmin);
+  document.getElementById("adminClose").addEventListener("click", closeAdmin);
+  adminDialog.addEventListener("click", function (e) {
+    if (e.target === adminDialog) closeAdmin();
+  });
+
+  adminPinSave.addEventListener("click", function () {
+    var pin = adminPinInput.value.trim();
+    if (!pin) { adminPinInput.focus(); return; }
+    adminPinSave.disabled = true;
+    fetch("/api/admin/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ pin: pin })
+    }).then(function (res) {
+      if (!res.ok) throw new Error("denied");
+      savePin(pin);
+      constructLockState();
+      restoreFromBackup();
+      toast("관리자 모드로 들어왔어요");
+    }).catch(function () {
+      adminPinError.hidden = false;
+      adminPinInput.select();
+    }).then(function () { adminPinSave.disabled = false; });
+  });
+  adminPinInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); adminPinSave.click(); }
+  });
+
+  var quickSig = "";
+  function renderAdminQuick() {
+    if (!adminQuick) return;
+    var names = [];
+    lastUsers.forEach(function (u) {
+      var n = u && u.name;
+      if (n && n !== "익명" && names.indexOf(n) === -1) names.push(n);
+    });
+    QUICK_NAMES.forEach(function (n) { if (names.indexOf(n) === -1) names.push(n); });
+    var sig = names.join("|") + "::" + adminName.value.trim();
+    if (sig === quickSig) return;
+    quickSig = sig;
+    adminQuick.textContent = "";
+    names.forEach(function (n) {
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip" + (adminName.value.trim() === n ? " on" : "");
+      chip.textContent = n;
+      chip.addEventListener("click", function () {
+        adminName.value = n;
+        adminFile.value = "";
+        pendingAvatar = "";
+        adminStatus.textContent = "";
+        updateAdminPreview();
+        renderAdminQuick();
+      });
+      adminQuick.appendChild(chip);
+    });
+  }
+
+  function updateAdminPreview() {
+    var name = adminName.value.trim();
+    paintAvatar(adminPreview, name);
+    if (pendingAvatar) {
+      adminPreviewMeta.textContent = "새 사진 · " + Math.max(1, Math.round(pendingAvatar.length * 0.75 / 1024)) + "KB · 128×128";
+      adminPreview.textContent = "";
+      var img = document.createElement("img");
+      img.alt = name || "미리보기";
+      img.src = pendingAvatar;
+      adminPreview.appendChild(img);
+      adminPreview.style.background = "transparent";
+      adminSaveBtn.disabled = !name;
+      return;
+    }
+    adminSaveBtn.disabled = true;
+    if (!name) {
+      adminPreviewMeta.textContent = "사진을 고르면 128×128로 줄여서 저장해요.";
+    } else if (avatars[name]) {
+      adminPreviewMeta.textContent = name + " · 저장된 사진";
+    } else {
+      adminPreviewMeta.textContent = name + " · 아직 사진 없음";
+    }
+  }
+
+  adminName.addEventListener("input", function () {
+    adminStatus.textContent = "";
+    updateAdminPreview();
+    renderAdminQuick();
+  });
+
+  function compressImage(file, done) {
+    if (!file || !/^image\//.test(file.type || "")) { done(null, "이미지 파일이 아니에요"); return; }
+    var reader = new FileReader();
+    reader.onerror = function () { done(null, "사진을 읽지 못했어요"); };
+    reader.onload = function (e) {
+      var img = new Image();
+      img.onerror = function () { done(null, "사진을 열지 못했어요"); };
+      img.onload = function () {
+        try {
+          var canvas = document.createElement("canvas");
+          canvas.width = AVATAR_SIZE;
+          canvas.height = AVATAR_SIZE;
+          var ctx = canvas.getContext("2d");
+          var scale = Math.max(AVATAR_SIZE / img.width, AVATAR_SIZE / img.height);
+          var w = img.width * scale;
+          var h = img.height * scale;
+          ctx.drawImage(img, (AVATAR_SIZE - w) / 2, (AVATAR_SIZE - h) / 2, w, h);
+          var quality = 0.86;
+          var data = canvas.toDataURL("image/jpeg", quality);
+          while (data.length > AVATAR_MAX_CHARS && quality > 0.3) {
+            quality -= 0.08;
+            data = canvas.toDataURL("image/jpeg", quality);
+          }
+          if (data.length > AVATAR_MAX_CHARS * 3) { done(null, "사진이 너무 커요"); return; }
+          done(data, null);
+        } catch (err) {
+          done(null, "사진을 줄이지 못했어요");
+        }
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  adminFile.addEventListener("change", function () {
+    var file = adminFile.files && adminFile.files[0];
+    if (!file) { pendingAvatar = ""; updateAdminPreview(); return; }
+    adminPreviewMeta.textContent = "사진 준비 중…";
+    compressImage(file, function (data, error) {
+      if (error || !data) {
+        pendingAvatar = "";
+        adminStatus.textContent = error || "사진을 준비하지 못했어요";
+        updateAdminPreview();
+        return;
+      }
+      pendingAvatar = data;
+      adminStatus.textContent = "";
+      updateAdminPreview();
+    });
+  });
+
+  adminSaveBtn.addEventListener("click", function () {
+    var name = adminName.value.trim().slice(0, 20);
+    if (!name || !pendingAvatar) return;
+    adminSaveBtn.disabled = true;
+    adminStatus.textContent = "저장 중…";
+    fetch("/api/avatars", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "X-Admin-Pin": adminPin
+      },
+      body: JSON.stringify({ sender_name: name, avatar_data: pendingAvatar, pin: adminPin })
+    }).then(function (res) {
+      if (res.status === 403) { savePin(""); constructLockState(); throw new Error("PIN"); }
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then(function (data) {
+      avatars[name] = pendingAvatar;
+      if (data && data.avatars_version) avatarsVersion = data.avatars_version;
+      rememberAvatar(name, pendingAvatar);
+      adminFile.value = "";
+      pendingAvatar = "";
+      adminStatus.textContent = name + " 사진을 저장했어요";
+      applyAvatars();
+      updateAdminPreview();
+      toast(name + " 프로필 사진 저장 완료");
+    }).catch(function (err) {
+      adminStatus.textContent = err && err.message === "PIN" ? "PIN이 만료됐어요. 다시 입력해 주세요." : "저장하지 못했어요. 잠시 뒤 다시 해 주세요.";
+      adminSaveBtn.disabled = false;
+    });
+  });
+
+  function removeAvatar(name) {
+    if (!name) return;
+    if (!window.confirm(name + " 프로필 사진을 지울까요?")) return;
+    fetch("/api/avatars/" + encodeURIComponent(name), {
+      method: "DELETE",
+      headers: { "Accept": "application/json", "X-Admin-Pin": adminPin },
+      body: JSON.stringify({ pin: adminPin })
+    }).then(function (res) {
+      if (res.status === 403) { savePin(""); constructLockState(); throw new Error("PIN"); }
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then(function (data) {
+      delete avatars[name];
+      forgetAvatar(name);
+      if (data && data.avatars_version) avatarsVersion = data.avatars_version;
+      adminStatus.textContent = name + " 사진을 지웠어요";
+      applyAvatars();
+      updateAdminPreview();
+    }).catch(function () {
+      adminStatus.textContent = "지우지 못했어요. 잠시 뒤 다시 해 주세요.";
+    });
+  }
+
+  adminRemoveBtn.addEventListener("click", function () {
+    removeAvatar(adminName.value.trim().slice(0, 20));
+  });
+
+  function renderAdminList() {
+    if (!adminList) return;
+    var names = Object.keys(avatars).sort();
+    adminList.textContent = "";
+    if (!names.length) return;
+    var head = document.createElement("div");
+    head.className = "label";
+    head.textContent = "등록된 프로필 사진 " + names.length + "개";
+    adminList.appendChild(head);
+    names.forEach(function (name) {
+      var row = document.createElement("div");
+      row.className = "avatar-row";
+      var av = document.createElement("div");
+      av.className = "avatar";
+      av.setAttribute("aria-hidden", "true");
+      paintAvatar(av, name);
+      row.appendChild(av);
+      var label = document.createElement("div");
+      label.className = "row-name";
+      label.textContent = name;
+      row.appendChild(label);
+      var del = document.createElement("button");
+      del.type = "button";
+      del.textContent = "삭제";
+      del.addEventListener("click", function () { removeAvatar(name); });
+      row.appendChild(del);
+      adminList.appendChild(row);
+    });
+  }
+
+  adminSaveBtn.disabled = true;
+
+  /* ---------- boot ---------- */
+
   var saved = getNickname();
   if (saved) {
     setNickname(saved);
@@ -558,7 +1149,9 @@
     openDialog("first");
   }
 
-  fetchMessages();
+  constructLockState();
+  renderAdminQuick();
+  fetchMessages().then(function () { return fetchAvatars(); });
   schedule();
 })();
 </script>
