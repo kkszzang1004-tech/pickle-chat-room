@@ -978,6 +978,15 @@
 
   function updateAdminPreview() {
     var name = adminName.value.trim();
+    if (!pendingAvatar && !name) {
+      adminPreview.textContent = "📷";
+      adminPreview.style.background = "var(--accent-soft)";
+      adminPreview.style.fontSize = "22px";
+      adminSaveBtn.disabled = true;
+      adminPreviewMeta.textContent = "닉네임을 고르고 사진을 넣으면 128×128로 줄여서 저장해요.";
+      return;
+    }
+    adminPreview.style.fontSize = "";
     paintAvatar(adminPreview, name);
     if (pendingAvatar) {
       adminPreviewMeta.textContent = "새 사진 · " + Math.max(1, Math.round(pendingAvatar.length * 0.75 / 1024)) + "KB · 128×128";
