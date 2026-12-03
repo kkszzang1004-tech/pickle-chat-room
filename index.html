@@ -147,9 +147,10 @@
     gap: 10px;
     scroll-behavior: smooth;
   }
-  .msg { display: flex; align-items: flex-end; gap: 8px; max-width: 88%; }
+  .msg { display: flex; align-items: flex-start; gap: 8px; max-width: 88%; }
   .msg.mine { align-self: flex-end; flex-direction: row-reverse; }
   .msg.other { align-self: flex-start; }
+  .msg.other .avatar { margin-top: 20px; }  /* sit level with the bubble, below the name row */
   .msg .col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .msg.mine .col { align-items: flex-end; }
   .avatar {
@@ -292,7 +293,13 @@
   .sheet .hint.error { color: var(--danger); }
   .sheet .field { margin-bottom: 12px; }
   .sheet .label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
-  .sheet input[type="file"] { width: 100%; font-size: 13px; color: var(--muted); }
+  .sheet input[type="file"] { width: 100%; font-size: 13px; color: var(--muted); max-width: 100%; }
+  .sheet input[type="file"]::file-selector-button {
+    margin-right: 10px; padding: 9px 14px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .sheet input[type="file"]::file-selector-button:hover { background: var(--accent-soft); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 14px; }
   .chip {
     border: 1px solid var(--line); background: var(--bg); color: var(--text);
