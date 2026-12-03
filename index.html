@@ -154,8 +154,9 @@
     padding: 11px 14px;
     font: inherit;
     max-height: 120px;
-    min-height: 44px;
+    min-height: 46px;
     outline: none;
+    overflow-y: auto;
   }
   textarea:focus { border-color: var(--accent); }
   button.send {
@@ -164,7 +165,7 @@
     color: #fff;
     border-radius: 22px;
     min-width: 62px;
-    height: 44px;
+    height: 46px;
     padding: 0 16px;
     font: inherit;
     font-weight: 700;
@@ -454,7 +455,7 @@
 
   function autoGrow() {
     inputEl.style.height = "auto";
-    inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + "px";
+    inputEl.style.height = Math.max(46, Math.min(inputEl.scrollHeight + 2, 120)) + "px";
   }
   inputEl.addEventListener("input", autoGrow);
   inputEl.addEventListener("keydown", function (e) {
