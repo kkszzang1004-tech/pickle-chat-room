@@ -97,6 +97,40 @@
   }
   .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .who:hover { background: var(--accent-soft); }
+  .presence {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    font-size: 12px;
+    color: var(--muted);
+    flex: 0 0 auto;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+  .presence::-webkit-scrollbar { display: none; }
+  .presence[hidden] { display: none; }
+  .presence .count { color: var(--text); font-weight: 600; flex: 0 0 auto; }
+  .presence .pills { display: flex; align-items: center; gap: 6px; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--accent-soft);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 12px;
+    line-height: 1.6;
+    max-width: 140px;
+  }
+  .pill .pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #2bb673; flex: 0 0 auto; }
+  .pill .pill-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill.me { background: var(--accent); color: #fff; }
+  .pill.me .pill-dot { background: #fff; }
   main {
     flex: 1 1 auto;
     overflow-y: auto;
@@ -224,6 +258,11 @@
     </button>
   </header>
 
+  <div class="presence" id="presenceBar" hidden aria-label="현재 접속자">
+    <span class="count" id="presenceCount">접속 중 0명</span>
+    <div class="pills" id="presencePills"></div>
+  </div>
+
   <main id="messages" aria-live="polite">
     <div class="empty" id="empty">첫 메시지를 남겨 보세요.</div>
   </main>
@@ -251,7 +290,8 @@
   "use strict";
 
   var NAME_KEY = "pickleChat.nickname";
-  var POLL_MS = 3000;
+  var CLIENT_KEY = "pickleChat.clientId";
+  var POLL_MS = 2000;
 
   var messagesEl = document.getElementById("messages");
   var emptyEl = document.getElementById("empty");
@@ -264,6 +304,10 @@
   var statusText = document.getElementById("statusText");
   var dialogEl = document.getElementById("nameDialog");
   var nameInput = document.getElementById("nameInput");
+  var presenceBar = document.getElementById("presenceBar");
+  var presenceCount = document.getElementById("presenceCount");
+  var presencePills = document.getElementById("presencePills");
+  var clientId = getClientId();
 
   var nickname = "";
   var lastId = 0;
@@ -272,6 +316,22 @@
   var dialogAction = "save";
   var dialogPrevious = "";
   var timer = null;
+
+  function makeClientId() {
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+    } catch (e) {}
+    return "c-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+  }
+
+  function getClientId() {
+    var id = "";
+    try { id = sessionStorage.getItem(CLIENT_KEY) || ""; } catch (e) { id = ""; }
+    if (id) return id;
+    id = makeClientId();
+    try { sessionStorage.setItem(CLIENT_KEY, id); } catch (e) {}
+    return id;
+  }
 
   function getNickname() {
     try { return (localStorage.getItem(NAME_KEY) || "").trim(); } catch (e) { return nickname; }
@@ -301,8 +361,10 @@
       nameInput.focus();
       return;
     }
+    var changed = value !== nickname;
     setNickname(value);
     closeDialog();
+    if (changed) fetchMessages();
   }
 
   document.getElementById("nameSave").addEventListener("click", saveDialog);
@@ -392,10 +454,32 @@
     return true;
   }
 
+  function renderPresence(users) {
+    if (!Array.isArray(users)) return;
+    presenceBar.hidden = users.length === 0;
+    presenceCount.textContent = "접속 중 " + users.length + "명";
+    presencePills.textContent = "";
+    users.forEach(function (user) {
+      var pill = document.createElement("span");
+      pill.className = "pill" + (user && user.client_id === clientId ? " me" : "");
+      var dot = document.createElement("span");
+      dot.className = "pill-dot";
+      dot.setAttribute("aria-hidden", "true");
+      pill.appendChild(dot);
+      var label = document.createElement("span");
+      label.className = "pill-name";
+      label.textContent = (user && user.name) || "익명";
+      pill.appendChild(label);
+      presencePills.appendChild(pill);
+    });
+  }
+
   function fetchMessages() {
     if (polling) return Promise.resolve();
     polling = true;
-    var url = "/api/messages?after=" + encodeURIComponent(lastId);
+    var url = "/api/messages?after=" + encodeURIComponent(lastId) +
+      "&client_id=" + encodeURIComponent(clientId) +
+      "&name=" + encodeURIComponent(nickname || "");
     return fetch(url, { headers: { "Accept": "application/json" }, cache: "no-store" })
       .then(function (res) {
         if (!res.ok) throw new Error("HTTP " + res.status);
@@ -404,6 +488,7 @@
       .then(function (data) {
         setOnline(true);
         addMessages(data.messages || []);
+        renderPresence(data.online_users || []);
       })
       .catch(function () { setOnline(false); })
       .then(function () { polling = false; });

@@ -2,6 +2,7 @@ import contextlib
 import datetime
 import os
 import sqlite3
+import time
 
 from flask import Flask, jsonify, request, send_from_directory
 
@@ -12,8 +13,15 @@ WELCOME_BODY = "안녕하세요! 여기는 우리 채팅방이에요. 편하게 
 app = Flask(__name__, static_folder=None)
 
 
+PRESENCE_TTL_MS = 20000
+
+
 def now_iso():
     return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+
+
+def now_ms():
+    return int(time.time() * 1000)
 
 
 @contextlib.contextmanager
@@ -50,6 +58,15 @@ def init_db():
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS presence (
+                client_id TEXT PRIMARY KEY,
+                sender_name TEXT NOT NULL,
+                last_seen INTEGER NOT NULL
+            )
+            """
+        )
         count = conn.execute("SELECT COUNT(*) AS c FROM messages").fetchone()["c"]
         if count == 0:
             conn.execute(
@@ -71,6 +88,9 @@ def health():
 @app.route("/api/messages", methods=["GET"])
 def list_messages():
     after = request.args.get("after", default=0, type=int) or 0
+    client_id = str(request.args.get("client_id", "")).strip()[:64]
+    name = str(request.args.get("name", "")).strip()[:40]
+    current_ms = now_ms()
     with db() as conn:
         if after:
             rows = conn.execute(
@@ -81,7 +101,34 @@ def list_messages():
             rows = conn.execute(
                 "SELECT * FROM (SELECT * FROM messages ORDER BY id DESC LIMIT 200) ORDER BY id ASC"
             ).fetchall()
-    return jsonify({"messages": [row_to_dict(r) for r in rows]})
+
+        conn.execute(
+            "DELETE FROM presence WHERE last_seen < ?", (current_ms - PRESENCE_TTL_MS,)
+        )
+        if client_id:
+            conn.execute(
+                """
+                INSERT INTO presence (client_id, sender_name, last_seen)
+                VALUES (?, ?, ?)
+                ON CONFLICT(client_id) DO UPDATE SET
+                    sender_name = excluded.sender_name,
+                    last_seen = excluded.last_seen
+                """,
+                (client_id, name or "익명", current_ms),
+            )
+        online_rows = conn.execute(
+            "SELECT client_id, sender_name FROM presence ORDER BY last_seen DESC"
+        ).fetchall()
+
+    return jsonify(
+        {
+            "messages": [row_to_dict(r) for r in rows],
+            "online_users": [
+                {"client_id": r["client_id"], "name": r["sender_name"]}
+                for r in online_rows
+            ],
+        }
+    )
 
 
 @app.route("/api/messages", methods=["POST"])
