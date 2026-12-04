@@ -190,6 +190,7 @@
   .empty { margin: auto; text-align: center; color: var(--muted); font-size: 14px; }
   form {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     align-items: flex-end;
     padding: 10px 12px;
@@ -327,6 +328,88 @@
     z-index: 40; max-width: 88vw; text-align: center;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---------- attachments ---------- */
+  .attach-btn {
+    height: 46px; width: 42px; padding: 0; flex: 0 0 auto;
+    justify-content: center; font-size: 19px;
+  }
+  .attach-pending {
+    flex: 0 0 100%;
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid var(--line); background: var(--bg);
+    border-radius: 14px; padding: 8px 8px 8px 10px;
+    margin: 0 0 2px;
+  }
+  .attach-pending[hidden] { display: none; }
+  .attach-pending.error { border-color: var(--danger); }
+  .attach-thumb {
+    width: 46px; height: 46px; border-radius: 10px; flex: 0 0 auto;
+    background: var(--panel); overflow: hidden;
+    display: grid; place-items: center; font-size: 20px;
+  }
+  .attach-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .attach-info { flex: 1 1 auto; min-width: 0; }
+  .attach-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .attach-meta { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .attach-pending.error .attach-meta { color: var(--danger); }
+  .attach-bar { height: 3px; border-radius: 3px; background: var(--line); margin-top: 5px; overflow: hidden; }
+  .attach-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+  .attach-cancel {
+    flex: 0 0 auto; border: 0; background: transparent; color: var(--muted);
+    font-size: 15px; line-height: 1; padding: 8px; cursor: pointer; border-radius: 8px;
+  }
+  .attach-cancel:hover { background: var(--accent-soft); color: var(--text); }
+
+  .bubble.media { padding: 5px; }
+  .bubble .media-img {
+    display: block; max-width: 260px; max-height: 280px; width: auto; height: auto;
+    border-radius: 12px; cursor: zoom-in; background: var(--bg);
+  }
+  .bubble .media-video {
+    display: block; width: 100%; max-width: 300px; max-height: 380px;
+    border-radius: 12px; background: #000;
+  }
+  .bubble .media-audio { display: block; width: 100%; max-width: 280px; margin: 2px 0; }
+  .bubble .media-note { padding: 7px 8px 3px; white-space: pre-wrap; word-break: break-word; }
+  .bubble .file-card {
+    display: flex; align-items: center; gap: 10px;
+    text-decoration: none; color: inherit; padding: 2px 6px 2px 2px; border-radius: 10px;
+  }
+  .bubble .file-card:hover { background: rgba(127, 140, 170, .14); }
+  .bubble .file-card .ficon {
+    width: 38px; height: 38px; border-radius: 9px; flex: 0 0 auto;
+    background: var(--accent-soft); display: grid; place-items: center; font-size: 18px;
+  }
+  .bubble .file-card .fname {
+    font-size: 13px; max-width: 200px; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+  }
+  .bubble .file-card .fmeta { font-size: 11px; opacity: .78; }
+  .bubble .file-card .fdown { font-size: 13px; opacity: .8; margin-left: 2px; }
+
+  .drop-overlay {
+    position: fixed; inset: 0; z-index: 50; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(59, 108, 246, .14);
+    box-shadow: inset 0 0 0 3px var(--accent);
+    color: var(--accent); font-weight: 700; font-size: 16px;
+    pointer-events: none;
+  }
+  .drop-overlay.show { display: flex; }
+
+  .lightbox {
+    position: fixed; inset: 0; z-index: 60; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(8, 10, 14, .93); padding: 16px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+  .lightbox .close {
+    position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 14px;
+    border: 0; background: rgba(255, 255, 255, .14); color: #fff;
+    width: 40px; height: 40px; border-radius: 50%; font-size: 19px; cursor: pointer;
+  }
 </style>
 </head>
 <body>
@@ -354,6 +437,17 @@
   </main>
 
   <form id="composer">
+    <div class="attach-pending" id="attachPending" hidden>
+      <div class="attach-thumb" id="attachThumb" aria-hidden="true">📎</div>
+      <div class="attach-info">
+        <div class="attach-name" id="attachName"></div>
+        <div class="attach-meta" id="attachMeta"></div>
+        <div class="attach-bar"><span id="attachBar"></span></div>
+      </div>
+      <button type="button" class="attach-cancel" id="attachCancel" aria-label="첨부 취소">✕</button>
+    </div>
+    <input type="file" id="fileInput" accept="image/*,video/*,.pdf,.txt,.md,.csv,.json,.zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx" hidden>
+    <button class="icon-btn attach-btn" id="attachBtn" type="button" title="사진·영상·파일 첨부" aria-label="사진·영상·파일 첨부">📎</button>
     <textarea id="input" rows="1" placeholder="메시지를 입력하세요" autocomplete="off" enterkeyhint="send"></textarea>
     <button class="send" id="sendBtn" type="submit">보내기</button>
   </form>
@@ -415,6 +509,13 @@
   </div>
 </div>
 
+<div class="drop-overlay" id="dropOverlay">여기에 놓으면 첨부돼요</div>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기">
+  <button type="button" class="close" id="lightboxClose" aria-label="닫기">✕</button>
+  <img id="lightboxImg" alt="첨부 사진">
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -461,6 +562,17 @@
   var adminStatus = document.getElementById("adminStatus");
   var adminList = document.getElementById("adminList");
   var toastEl = document.getElementById("toast");
+  var attachBtn = document.getElementById("attachBtn");
+  var fileInput = document.getElementById("fileInput");
+  var attachPending = document.getElementById("attachPending");
+  var attachThumb = document.getElementById("attachThumb");
+  var attachName = document.getElementById("attachName");
+  var attachMeta = document.getElementById("attachMeta");
+  var attachBar = document.getElementById("attachBar");
+  var attachCancel = document.getElementById("attachCancel");
+  var dropOverlay = document.getElementById("dropOverlay");
+  var lightbox = document.getElementById("lightbox");
+  var lightboxImg = document.getElementById("lightboxImg");
   var clientId = getClientId();
 
   var nickname = "";
@@ -477,6 +589,11 @@
   var pendingAvatar = "";
   var restoreRunning = false;
   var toastTimer = null;
+  var pendingAttachment = null;
+  var uploading = false;
+  var uploadXhr = null;
+  var attachPreviewUrl = "";
+  var MAX_ATTACH_BYTES = 25 * 1024 * 1024;
 
   function makeClientId() {
     try {
@@ -544,6 +661,225 @@
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2600);
   }
+
+  /* ---------- attachments ---------- */
+
+  function formatSize(bytes) {
+    var n = Number(bytes);
+    if (!isFinite(n) || n < 0) return "";
+    if (n < 1024) return n + "B";
+    if (n < 1024 * 1024) {
+      var kb = n / 1024;
+      return (kb < 10 ? kb.toFixed(1) : Math.round(kb)) + "KB";
+    }
+    var mb = n / (1024 * 1024);
+    return (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + "MB";
+  }
+
+  function kindOf(mime) {
+    mime = String(mime || "");
+    if (mime.indexOf("image/") === 0) return "image";
+    if (mime.indexOf("video/") === 0) return "video";
+    if (mime.indexOf("audio/") === 0) return "audio";
+    return "file";
+  }
+
+  function iconFor(name, mime) {
+    var kind = kindOf(mime);
+    if (kind === "image") return "🖼️";
+    if (kind === "video") return "🎬";
+    if (kind === "audio") return "🎵";
+    var ext = String(name || "").split(".").pop().toLowerCase();
+    if (ext === "pdf") return "📕";
+    if (ext === "zip") return "🗜️";
+    if (["doc", "docx"].indexOf(ext) !== -1) return "📘";
+    if (["xls", "xlsx", "csv"].indexOf(ext) !== -1) return "📗";
+    if (["ppt", "pptx"].indexOf(ext) !== -1) return "📒";
+    if (["hwp", "hwpx"].indexOf(ext) !== -1) return "📄";
+    return "📎";
+  }
+
+  function revokePreview() {
+    if (attachPreviewUrl) {
+      try { URL.revokeObjectURL(attachPreviewUrl); } catch (e) {}
+      attachPreviewUrl = "";
+    }
+  }
+
+  function resetAttachment() {
+    if (uploadXhr) {
+      try { uploadXhr.abort(); } catch (e) {}
+      uploadXhr = null;
+    }
+    uploading = false;
+    pendingAttachment = null;
+    revokePreview();
+    attachPending.hidden = true;
+    attachPending.classList.remove("error");
+    attachThumb.textContent = "📎";
+    attachName.textContent = "";
+    attachMeta.textContent = "";
+    attachBar.style.width = "0%";
+    fileInput.value = "";
+  }
+
+  function showPendingError(message) {
+    pendingAttachment = null;
+    attachPending.classList.add("error");
+    attachMeta.textContent = message;
+    attachBar.style.width = "0%";
+  }
+
+  function pickAttachment(file) {
+    if (!file) return;
+    resetAttachment();
+    pendingAttachment = null;
+    uploading = false;
+
+    attachPending.hidden = false;
+    attachPending.classList.remove("error");
+    attachName.textContent = file.name || "첨부";
+    attachMeta.textContent = formatSize(file.size) + " · 올리는 중";
+    attachBar.style.width = "0%";
+
+    var kind = kindOf(file.type);
+    attachThumb.textContent = "";
+    if (kind === "image") {
+      try {
+        attachPreviewUrl = URL.createObjectURL(file);
+        var thumbImg = document.createElement("img");
+        thumbImg.alt = file.name || "";
+        thumbImg.src = attachPreviewUrl;
+        attachThumb.appendChild(thumbImg);
+      } catch (e) {
+        attachThumb.textContent = iconFor(file.name, file.type);
+      }
+    } else {
+      attachThumb.textContent = iconFor(file.name, file.type);
+    }
+
+    if (!file.size) {
+      showPendingError("빈 파일은 보낼 수 없어요");
+      return;
+    }
+    if (file.size > MAX_ATTACH_BYTES) {
+      showPendingError("파일이 너무 커요. 최대 25MB까지 보낼 수 있어요");
+      return;
+    }
+    uploadAttachment(file);
+  }
+
+  function uploadAttachment(file) {
+    uploading = true;
+    var form = new FormData();
+    form.append("file", file);
+    var xhr = new XMLHttpRequest();
+    uploadXhr = xhr;
+    xhr.open("POST", "/api/upload");
+    xhr.responseType = "json";
+    xhr.upload.onprogress = function (ev) {
+      if (!ev.lengthComputable) return;
+      var pct = Math.round((ev.loaded / ev.total) * 100);
+      attachBar.style.width = pct + "%";
+      attachMeta.textContent = formatSize(file.size) + " · " + pct + "%";
+    };
+    xhr.onload = function () {
+      uploading = false;
+      uploadXhr = null;
+      var data = xhr.response || {};
+      if (xhr.status === 201 && data.attachment && data.attachment.id) {
+        pendingAttachment = data.attachment;
+        attachBar.style.width = "100%";
+        attachMeta.textContent = formatSize(data.attachment.size || file.size) + " · 준비됨";
+        setOnline(true);
+        return;
+      }
+      var message = (data && data.error) || "업로드하지 못했어요";
+      if (xhr.status === 413) message = "파일이 너무 커요. 최대 25MB까지 보낼 수 있어요";
+      showPendingError(message);
+      setOnline(xhr.status !== 0);
+    };
+    xhr.onerror = function () {
+      uploading = false;
+      uploadXhr = null;
+      showPendingError("업로드하지 못했어요. 연결을 확인해 주세요");
+      setOnline(false);
+    };
+    xhr.onabort = function () {
+      uploading = false;
+      uploadXhr = null;
+    };
+    xhr.send(form);
+  }
+
+  function openLightbox(url, name) {
+    if (!url) return;
+    lightboxImg.src = url;
+    lightboxImg.alt = name || "첨부 사진";
+    lightbox.classList.add("open");
+  }
+  function closeLightbox() {
+    lightbox.classList.remove("open");
+    lightboxImg.src = "";
+  }
+  lightbox.addEventListener("click", function (e) {
+    if (e.target !== lightboxImg) closeLightbox();
+  });
+  document.getElementById("lightboxClose").addEventListener("click", closeLightbox);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && lightbox.classList.contains("open")) closeLightbox();
+  });
+
+  attachBtn.addEventListener("click", function () { fileInput.click(); });
+  fileInput.addEventListener("change", function () {
+    var file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    pickAttachment(file);
+    if (fileInput.files.length > 1) toast("한 번에 하나씩 보낼 수 있어요");
+  });
+  attachCancel.addEventListener("click", resetAttachment);
+
+  document.addEventListener("paste", function (e) {
+    if (!e.clipboardData) return;
+    var files = e.clipboardData.files;
+    if (!files || !files.length) return;
+    e.preventDefault();
+    pickAttachment(files[0]);
+    if (files.length > 1) toast("한 번에 하나씩 붙여넣을 수 있어요");
+  });
+
+  var dragDepth = 0;
+  function hasFiles(e) {
+    var dt = e.dataTransfer;
+    if (!dt) return false;
+    var types = dt.types;
+    if (types && typeof types.indexOf === "function") return types.indexOf("Files") !== -1;
+    return !!(dt.files && dt.files.length);
+  }
+  document.addEventListener("dragenter", function (e) {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth++;
+    dropOverlay.classList.add("show");
+  });
+  document.addEventListener("dragover", function (e) {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dropOverlay.classList.add("show");
+  });
+  document.addEventListener("dragleave", function (e) {
+    if (!hasFiles(e) && !dragDepth) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth) dropOverlay.classList.remove("show");
+  });
+  document.addEventListener("drop", function (e) {
+    if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+    e.preventDefault();
+    dragDepth = 0;
+    dropOverlay.classList.remove("show");
+    pickAttachment(e.dataTransfer.files[0]);
+    if (e.dataTransfer.files.length > 1) toast("한 번에 하나씩 보낼 수 있어요");
+  });
 
   /* ---------- avatar painting ---------- */
 
@@ -713,6 +1049,67 @@
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
+  function renderAttachment(bubble, att) {
+    var kind = kindOf(att.mime);
+    if (kind === "image") {
+      var img = document.createElement("img");
+      img.className = "media-img";
+      img.src = att.url;
+      img.alt = att.name || "사진";
+      img.loading = "lazy";
+      img.addEventListener("click", function () { openLightbox(att.url, att.name); });
+      bubble.appendChild(img);
+      return;
+    }
+    if (kind === "video") {
+      var video = document.createElement("video");
+      video.className = "media-video";
+      video.controls = true;
+      video.playsInline = true;
+      video.setAttribute("playsinline", "");
+      video.preload = "metadata";
+      video.src = att.url;
+      bubble.appendChild(video);
+      return;
+    }
+    if (kind === "audio") {
+      var audio = document.createElement("audio");
+      audio.className = "media-audio";
+      audio.controls = true;
+      audio.preload = "metadata";
+      audio.src = att.url;
+      bubble.appendChild(audio);
+      return;
+    }
+    var card = document.createElement("a");
+    card.className = "file-card";
+    card.href = att.url;
+    card.setAttribute("download", att.name || "");
+    card.target = "_blank";
+    card.rel = "noopener";
+    var icon = document.createElement("div");
+    icon.className = "ficon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = iconFor(att.name, att.mime);
+    card.appendChild(icon);
+    var info = document.createElement("div");
+    info.style.minWidth = "0";
+    var fname = document.createElement("div");
+    fname.className = "fname";
+    fname.textContent = att.name || "첨부 파일";
+    info.appendChild(fname);
+    var fmeta = document.createElement("div");
+    fmeta.className = "fmeta";
+    fmeta.textContent = formatSize(att.size);
+    info.appendChild(fmeta);
+    card.appendChild(info);
+    var down = document.createElement("span");
+    down.className = "fdown";
+    down.textContent = "⬇";
+    card.appendChild(down);
+    bubble.appendChild(card);
+  }
+
   function renderMessage(msg) {
     if (seen[msg.id]) return;
     seen[msg.id] = true;
@@ -747,7 +1144,21 @@
 
     var bubble = document.createElement("div");
     bubble.className = "bubble";
-    bubble.textContent = msg.body;
+    var attachment = msg.attachment;
+    if (attachment && attachment.url) {
+      renderAttachment(bubble, attachment);
+      if (!msg.body) bubble.classList.add("media");
+    }
+    if (msg.body) {
+      if (attachment && attachment.url) {
+        var note = document.createElement("div");
+        note.className = "media-note";
+        note.textContent = msg.body;
+        bubble.appendChild(note);
+      } else {
+        bubble.textContent = msg.body;
+      }
+    }
     col.appendChild(bubble);
 
     var time = document.createElement("div");
@@ -839,13 +1250,19 @@
   formEl.addEventListener("submit", function (e) {
     e.preventDefault();
     var body = inputEl.value.trim();
-    if (!body) return;
+    if (uploading) {
+      toast("첨부를 올리는 중이에요. 잠시만 기다려 주세요");
+      return;
+    }
+    if (!body && !pendingAttachment) return;
     if (!nickname) { openDialog("first"); return; }
+    var payload = { sender_name: nickname, body: body, is_ai: false };
+    if (pendingAttachment) payload.attachment_id = pendingAttachment.id;
     sendBtn.disabled = true;
     fetch("/api/messages", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ sender_name: nickname, body: body, is_ai: false })
+      body: JSON.stringify(payload)
     })
       .then(function (res) {
         if (!res.ok) throw new Error("HTTP " + res.status);
@@ -855,12 +1272,16 @@
         setOnline(true);
         inputEl.value = "";
         autoGrow();
+        resetAttachment();
         if (data.message) {
           addMessages([data.message]);
           scrollToBottom();
         }
       })
-      .catch(function () { setOnline(false); })
+      .catch(function () {
+        setOnline(false);
+        toast("보내지 못했어요. 잠시 뒤 다시 해 주세요");
+      })
       .then(function () { sendBtn.disabled = false; inputEl.focus(); });
   });
 
